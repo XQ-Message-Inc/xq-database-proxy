@@ -42,7 +42,7 @@ follow the [Quickstart](console-quickstart.md).
 
 | What | Example | Notes |
 |---|---|---|
-| **The release archive** | `xq-database-proxy-<release>.tar.gz`, such as `xq-database-proxy-0.1.0-alpha.2.tar.gz` | Provided by XQ, or built from source (section 2). It holds the proxy and the console, and unpacks into `xq-database-proxy/`. |
+| **The release archive** | `xq-database-proxy-<release>.tar.gz`, such as `xq-database-proxy-0.1.0-alpha.3.tar.gz` | Provided by XQ, or built from source (section 2). It holds the proxy and the console, and unpacks into `xq-database-proxy/`. |
 | **Java 21 or newer** | | On the proxy host. Nothing else needs installing there. |
 | **The XQ server's address** | `xq.example.com` | The XQ installation your team uses. The console adds `https://` and `/v3`. |
 | **A way to sign in to XQ** | | Either a certificate zip from the management portal with a General API key and your team's ID, or an email address of a team member who may create certificates. Section 5. |
@@ -137,7 +137,7 @@ grep -E "listening on|fingerprint|claim code" logs/stdout.log
 Then open **http://127.0.0.1:33080** on the proxy host.
 
 The release you run shows under the console's name in the page's sidebar, such as `Console ·
-0.1.0-alpha.2` (its commit in the tooltip), and the first lines the console and the proxy write when
+0.1.0-alpha.3` (its commit in the tooltip), and the first lines the console and the proxy write when
 they start name it with the commit it was built from:
 
 ```bash
@@ -224,11 +224,13 @@ page shows a sign-in card. A browser gets in once, with one of:
 | | Where it comes from | Works |
 |---|---|---|
 | **Claim code** | Printed in `logs/stdout.log` (or `docker logs`) while no browser is let in, and by `bin/start.sh --with-claim-code` when the console starts. `start.sh` keeps that file readable by its owner only. | Once, for the first browser. A new one is printed when the last browser is revoked or its 30 days run out. |
-| **Access code** | *Make an access code* on the Browser access page, from a browser already in; or `bin/console.sh access-code` on the host (section 13). | Once, within 15 minutes. |
+| **Access code** | *Create access code* on the Browser access page, from a browser already in; or `bin/console.sh access-code` on the host (section 13). | Once, within 15 minutes. |
 | **Email code** | *Email code* on the sign-in card, once the console is connected to XQ. XQ emails a code to the address given. | For a member of the console's XQ team who may create certificates. |
 
-Enter the code and choose **Let this browser in**. The browser is then remembered for 30 days after it
-was last used, by a cookie that is HTTPS-only and out of scripts' reach.
+While no browser is let in, the card is **Claim console**: enter the claim code and choose **Claim
+console**. Otherwise enter the access code, or the email code on the card's **Email code** tab, and
+choose **Let this browser in**. The browser is then remembered for 30 days after it was last used, by
+a cookie that is HTTPS-only and out of scripts' reach.
 
 Claim and access codes cannot be guessed, so wrong ones lock no one out. Email codes have six digits,
 so sign-ins by email are limited: ten from one address, or fifty from all addresses, within 15
@@ -242,22 +244,24 @@ meanwhile.
 The first page after letting a browser in is **Connect the proxy to your XQ team**. The console signs
 in to XQ with a certificate, remembers it in `conf/console/xq` (readable by its owner only), and signs
 in with it again on every start. The proxy signs in with the same certificate once an application is
-set up. There are two ways in.
+set up. There are two ways in. Beside the form (above it on a narrow window), **What you need from
+the portal** lists what to collect there first, with links to the portal's pages: a General API key,
+your team's ID, and permission to create certificates.
 
 XQ's address has to start with `https://` (or have none, which means the same): the console sends XQ
 its API key and receives the certificate's keys. Plain `http://` is taken only for an XQ on the
 console's own host (`localhost`, `127.0.0.1`, `[::1]`).
 
 If `conf` already holds a configuration the management portal generated, the page says so: choose
-**Take it over** instead, which keeps that configuration's own certificate (section 6, *Take over a
-configuration the management portal generated*).
+**Take over configuration** instead, which keeps that configuration's own certificate (section 6,
+*Take over a configuration the management portal generated*).
 
 ### With a certificate
 
 ![The certificate form](images/console-06-certificate-form.jpg)
 
-1. In the management portal, on the **Certificates** page, create a certificate and download its
-   zip. Each algorithm the portal offers works:
+1. In the management portal, on the **Trusted Certificates** page, create a certificate and download
+   its zip. Each algorithm the portal offers works:
    - **RSA**: the zip's `client.crt`, `client.key` and `transport.key` are all it needs.
    - **ML-KEM-768**: an RSA certificate whose sign-in carries a post-quantum session key, through the
      ML-KEM-768 key XQ hands out once, when the certificate is created. The portal's download holds
@@ -269,15 +273,16 @@ configuration the management portal generated*).
    An ML-DSA-65 certificate made before the portal stopped offering it still works, with its
    `kem.key`.
 2. On the **Certificate** tab, fill in:
+   - **Certificate type**: **ML-KEM-768** or **RSA**, as it was created on the portal. The console
+     keeps it beside the certificate, in `cert.algorithm`.
    - **XQ server**: the address of your XQ installation, such as `xq.example.com`.
    - **API key**: a **General** API key of your team, from the portal's **Applications** page.
-   - The kind of certificate: **ML-KEM-768** or **RSA**, as it was created on the portal. The console
-     keeps it beside the certificate, in `cert.algorithm`.
    - **Team ID**: the number of the team the certificate was created in.
-   - **Choose the certificate zip**: the zip from step 1. Its name carries the certificate's ID
-     (`<tag>-<id>.zip`); if you renamed it, enter the ID from the Certificates page.
+   - **Certificate zip**: the zip from step 1. Its name carries the certificate's ID
+     (`<tag>-<id>.zip`); if you renamed it, enter the ID from the Trusted Certificates page in
+     **Certificate ID**.
 3. Choose **Sign in with this certificate**. Until it can be chosen, the line under it says what is
-   still needed, as under every button of the form.
+   still needed (*Still needed: …*), as under every button of the form.
 
 When the proxy's `conf/cert` holds a certificate the console does not have yet, such as one
 `bin/console.sh install-certificate` put there, the form has an **Installed** tab too, and opens on
@@ -289,22 +294,23 @@ An ML-DSA-87 certificate is issued from keys the console makes: an ML-DSA-87 key
 own, and an ML-KEM-1024 key XQ seals the sign-in to. They stay on the proxy's host; the portal sees only
 their public halves, in an enrolment request.
 
-On the **Certificate** tab, fill in the XQ server and API key, and choose the kind of certificate
-**ML-DSA-87 (CNSA 2.0)**. The form then shows three steps, in the order you take them:
+On the **Certificate** tab, choose the **Certificate type** **ML-DSA-87 (CNSA 2.0)**, and fill in the
+XQ server and API key. Under **Create the certificate**, the form then shows three steps, in the order
+you take them:
 
 1. **Make the enrolment request**: enter the **Team ID** the portal is to create the certificate in,
-   and choose **Make an enrolment request for team …**. The console makes the keys, keeps them in
+   and choose **Create enrolment request**. The console makes the keys, keeps them in
    `conf/console/xq/enrolment`, and downloads `enrol.json`.
-2. **Create the certificate on the portal**: in the management portal, on the **Certificates** page,
-   create a certificate with the algorithm **ML-DSA-87 (CNSA 2.0)**, and choose that `enrol.json` as
-   its enrolment request. The portal downloads a zip with `client.crt`, `transport.key` and `ca.crt`,
+2. **Create the certificate in the portal**: in the management portal, on the **Trusted Certificates**
+   page, create a certificate with the algorithm **ML-DSA-87 (CNSA 2.0)**, and choose that `enrol.json`
+   as its enrolment request. The portal downloads a zip with `client.crt`, `transport.key` and `ca.crt`,
    and no private key.
-3. **Choose the zip the portal downloads**, then **Sign in with this certificate**. The console takes
-   the keys it made, checks the certificate was issued on them and that `ca.crt` signed it, signs in
-   for the team the request was made for, and forgets the request once it is signed in.
+3. **Choose the certificate zip** the portal downloads, then **Sign in with this certificate**. The
+   console takes the keys it made, checks the certificate was issued on them and that `ca.crt` signed
+   it, signs in for the team the request was made for, and forgets the request once it is signed in.
 
 Steps 2 and 3 open once a request exists. While a request waits, the form starts on ML-DSA-87 and
-offers **Download enrol.json again** and **Discard the keys**. A certificate issued from keys you
+offers **Download enrol.json again** and **Discard keys**. A certificate issued from keys you
 discarded can no longer be used; make a new request. Where your XQ server issues ML-DSA-87
 certificates, the **Email code** tab does all three steps at once.
 
@@ -328,28 +334,32 @@ console keeps its own certificate in: replace it on **Settings → XQ connection
 
 ### With an email code
 
-1. Choose **Email code**, and give the XQ server, a General API key, and your email address. An API
-   key made for one team also needs that team's ID in **Team ID**, which the console sends with
-   every call (`X-Team-ID`); leave it empty for a global API key.
-2. Enter the code XQ emails you.
-3. Choose the kind of certificate: **ML-KEM-768**, unless you choose **ML-DSA-87 (CNSA 2.0)** or
-   **RSA**. Then pick the team. The console creates a certificate in it and signs in with that; for
-   ML-DSA-87 it makes the keys and the enrolment request itself. This needs permission to create
-   certificates in the team. Only an XQ server from December 2026 or later issues ML-DSA-87
-   certificates; an older one refuses it, and the console says to choose ML-KEM-768.
+1. Choose **Email code**, give the XQ server, a General API key, and your email address, and choose
+   **Email me a code**. An API key made for one team also needs that team's ID in **Team ID**, which
+   the console sends with every call (`X-Team-ID`); leave it empty for a global API key.
+2. Enter the code XQ emails you, and choose **Continue**.
+3. Choose the **Certificate type**: **ML-DSA-87 (CNSA 2.0)**, unless you choose **ML-KEM-768** or
+   **RSA**. Then pick the **Team**, and choose **Create certificate and sign in**. The console creates
+   a certificate in it and signs in with that; for ML-DSA-87 it makes the keys and the enrolment
+   request itself. This needs permission to create certificates in the team. Only an XQ server from
+   December 2026 or later issues ML-DSA-87 certificates; an older one refuses it, and the console says
+   to choose ML-KEM-768.
 
 ### If your XQ server uses a private certificate authority
 
 When the XQ server's certificate was issued by an authority of your own, the sign-in fails with
-"XQ's TLS certificate is not trusted here". Give the authority's certificate (PEM) in the
-**Certificate authority** field of the form. The console trusts it beside the authorities Java
-trusts, for its own calls and for the proxy and the configuration check it starts.
+"XQ's TLS certificate is not trusted here". Open **Advanced: private certificate authority
+(self-hosted XQ only)** under the form, and give the authority's certificate (PEM) in its
+**Certificate authority** field, with **Private certificate authority**. The console trusts it beside
+the authorities Java trusts, for its own calls and for the proxy and the configuration check it
+starts.
 
 ### Later
 
 ![The XQ connection page](images/console-05-xq-connection.jpg)
 
-**Settings → XQ connection** shows the certificate in use and whether the console is signed in.
+**Settings → XQ connection** shows the certificate in use, when it expires, and whether the console is
+signed in.
 
 - **Replace** signs in with another certificate; the console keeps the one it has until the new one
   works. Then, when the proxy serves applications, the console switches it to the new certificate:
@@ -358,19 +368,22 @@ trusts, for its own calls and for the proxy and the configuration check it start
   is not taken while another change of the configuration is under way.
 - When the proxy signs in with another certificate than the console's, because the switch failed or
   was refused, or the certificate was replaced before the console switched the proxy, the page says
-  which, and **Switch the proxy to certificate …** runs the switch again. The Applications page
-  warns of it too. Any change of an application also writes the console's certificate for the proxy.
-- **Kind** is the kind of certificate it was set up as, and **Sign-in sealed with** how XQ sealed the
-  last sign-in: ML-KEM-1024 or ML-KEM-768, or RSA, which is not post-quantum. A certificate set up
-  before the console asked for the kind is held to what its keys say: an RSA one to ML-KEM-768 when
-  it has a `kem.key`, as XQ hands one out beside every certificate, and to RSA when it does not. If
-  XQ then refuses it, because it was created as RSA, **Replace** it with its zip and choose RSA.
+  which, and **Switch proxy to certificate …** runs the switch again. The Applications page warns of
+  it too, with the same button. Any change of an application also writes the console's certificate
+  for the proxy.
+- The kind of certificate it was set up as shows beside the certificate's number, such as
+  *ML-DSA-87 (CNSA 2.0)*, and **Sign-in protected by** says how XQ sealed the last sign-in:
+  ML-KEM-1024 or ML-KEM-768, marked *Post-quantum*, or RSA, marked *Not post-quantum*. A certificate
+  set up before the console asked for the kind is held to what its keys say, which **Kind** explains
+  for it: an RSA one to ML-KEM-768 when it has a `kem.key`, as XQ hands one out beside every
+  certificate, and to RSA when it does not. If XQ then refuses it, because it was created as RSA,
+  **Replace** it with its zip and choose RSA.
 - **TLS to XQ** says whether the calls to XQ offer post-quantum TLS only (`xq-post-quantum-tls`,
   section 3). *Post-quantum not required* means Java's default: Java 25.0.5 and later offer
   X25519MLKEM768 first, and take a classical exchange without a word when the XQ server does not
   agree to it, as XQ's hosted server did not in December 2026.
-- **Forget** removes the remembered certificate. The certificate the proxy runs with, in `conf/cert`,
-  stays.
+- **Forget certificate…** removes the remembered certificate, once you confirm with **Forget
+  certificate**. The certificate the proxy runs with, in `conf/cert`, stays.
 - **Certificate authority**: replace or remove the private authority.
 
 The console signs in again every 6 hours, so a certificate XQ stops accepting (disabled, deleted)
@@ -383,10 +396,18 @@ seconds until XQ answers.
 
 ![The Applications page](images/console-02-applications.jpg)
 
-**Applications** lists what the console set up. **Add an application** sets up one of the
-applications the proxy is tested with on a new MySQL database; the application's own installer then
-creates its tables through the proxy. Your own application, on the database it uses, on a new
-database its installer fills, or on one loaded from a dump, is set up as described further on.
+**Applications** lists what the console set up, each on a card: its health as the last health check
+found it (section 7), where the application connects (**Connect to**), its MySQL server and account,
+what it encrypts, and when it was added. **Open** opens the application's own page, with the tabs
+**Overview** (its health, with **Check now**, its connection and what it encrypts),
+**Titles and labels**, **User attribution** and, for a preset, **Setup instructions**. The card has
+**Titles and labels** and **Setup instructions** buttons too, and its ••• menu holds
+**User attribution** and **Take off the proxy…**.
+
+**Add an application** sets up one of the applications the proxy is tested with on a new MySQL
+database; the application's own installer then creates its tables through the proxy. Your own
+application, on the database it uses, on a new database its installer fills, or on one loaded from a
+dump, is set up as described further on.
 
 A proxy can serve several applications, each with a database and a proxy user of its own. Once there
 is more than one, each proxy user reaches only its own application's database (and MySQL's system
@@ -395,8 +416,10 @@ schemas): another application's database is unknown to it, in `SHOW DATABASES`, 
 
 The wizard has four steps.
 
-**1. Application.** Choose the preset: Gitea, Grafana, Keycloak, Magento (Mage-OS), Matomo,
-Nextcloud, Apache OFBiz, or WordPress with WooCommerce. Each says which version it was tested with.
+**1. Application.** Under **Tested applications**, choose the preset: Gitea, Grafana, Keycloak,
+Magento (Mage-OS), Matomo, Nextcloud, Apache OFBiz, or WordPress with WooCommerce. Each says which
+version it was tested with. Then **Next**. (Above them, **Your own application** offers **Keep its
+data**, **Start fresh** and **Load from a dump**, described further on.)
 
 ![Choosing the application](images/console-03-add-application.jpg)
 
@@ -409,7 +432,8 @@ Nextcloud, Apache OFBiz, or WordPress with WooCommerce. Each says which version 
 - **MySQL user** and **Password**: the account the proxy uses.
 
 **Check the database** connects as that account and checks that MySQL is version 8, the database is
-missing or empty, and the account holds every privilege on it and `SHOW_ROUTINE`. For an application
+missing or empty, and the account holds every privilege on it and, on MySQL 8.0.20 or later,
+`SHOW_ROUTINE`. For an application
 that creates triggers, as Magento does, MySQL also has to allow that with binary logging on.
 Anything missing comes with the statements a MySQL administrator can run; copy them, have them run,
 and check again. Checking changes nothing. When the database is missing, the check offers to create
@@ -422,15 +446,16 @@ application, also choose how it encrypts:
 
 | Encryption | |
 |---|---|
-| In the proxy, a key per row | Tested with every preset; the default. |
-| In the proxy, a key per value | |
-| In the proxy, a key per column | |
-| In MySQL, with a key per table | |
+| In the proxy, one key per row | Tested with every preset; the default. |
+| In the proxy, one key per value | |
+| In the proxy, one key per column | |
+| In MySQL, one key per table | |
 
 The first application's choice holds for every application the proxy serves.
 
-**4. Review.** What gets encrypted, what the application needs, and what the console does next.
-Confirming starts the change, which the page follows step by step:
+**4. Review.** What the application needs to connect, what gets encrypted, and what happens next.
+**Set up** and the preset's name, such as **Set up Gitea**, starts the change, which the page follows
+step by step:
 
 1. Check the database again, and create it if you asked.
 2. Write the whole configuration to `conf/console/staging`, and run every check the proxy runs when
@@ -447,11 +472,12 @@ unreadable.
 
 ### Point the application at the proxy
 
-When the change is done, **View setup instructions** opens the application's setup page; **Setup
-instructions** on its entry in the Applications page opens it later. The page offers two ways to set
-the application up, and asks where it runs, which decides the proxy's address it is given: from a
-container on the proxy's computer, `host.docker.internal`; from the proxy's computer outside Docker,
-`127.0.0.1`; from another computer, the proxy's address as that computer reaches it.
+When the change is done, **View setup instructions** opens the application's setup page; later,
+**Setup instructions** on its card on the Applications page, or the **Setup instructions** tab of its
+page, opens it. The page offers two ways to set the application up, and asks where it runs, which
+decides the proxy's address it is given: from a container on the proxy's computer,
+`host.docker.internal`; from the proxy's computer outside Docker, `127.0.0.1`; from another computer,
+the proxy's address as that computer reaches it.
 
 **Install it for me.** A script installs the application in Docker, already connected to the proxy.
 
@@ -501,16 +527,16 @@ Connector/J and a datasource in `utf8mb4` with the collation `utf8mb4_general_ci
 MySQL settings use `utf8`, which MySQL takes as its three-byte `utf8mb3`.
 
 **When it is installed**, restart the proxy, with **Restart the proxy** at the bottom of the page or
-on the Overview page, so it checks the tables the installer created.
+**Restart** on the Overview page, so it checks the tables the installer created.
 
 ### Your own application, on its existing database
 
-**Add an application → Your own application, on its database** sets the proxy up for an application
-of your own, on the MySQL 8 database it already uses, and encrypts the rows already there. It takes
-five steps.
+**Add an application → Keep its data** sets the proxy up for an application of your own, on the
+MySQL 8 database it already uses, and encrypts the rows already there. It takes five steps.
 
 **1. Database.** The host, port, database, MySQL user and password, as for a preset. **Read the
-database** checks the account (it needs every privilege on the database, and `SHOW_ROUTINE`) and
+database** checks the account (it needs every privilege on the database, and `SHOW_ROUTINE` on MySQL
+8.0.20 or later) and
 reads every table, its keys and the objects that read each column. Nothing changes.
 
 **2. Columns.** Choose how the proxy encrypts (for its first application), then, in each table, the
@@ -523,17 +549,28 @@ A column that cannot be encrypted says why: it is not `CHAR`, `VARCHAR` or `TEXT
 primary, unique, full-text or prefix key, or a foreign key; it is generated, `INVISIBLE`, or has a
 default; or, when the proxy encrypts, its collation is not one the proxy compares as MySQL does. A
 table that is not InnoDB, or has no key of one column, cannot be encrypted at all. A column that a
-view, trigger, routine, event, check constraint, functional index or generated column reads can be
-encrypted once you tick that you reviewed them: they will read cipher text from then on.
+view, trigger, routine, event, check constraint, functional index or generated column reads inside
+MySQL is marked with a warning that names them: they will get cipher text once it is encrypted, so
+check each before you tick the column. A view that only shows the column unchanged, perhaps under
+another name, gets no warning. The proxy decrypts the column there too when the application reads
+the view through it, and the line beneath the column names the view. The application cannot write
+through such a view, only through its table.
 
 **3. Proxy user.** As for a preset.
 
-**4. Existing data.** A recovery passphrase of at least 12 characters, twice, and that the
-application is stopped: nothing may write to the database until the console is done.
+**4. Existing data.** Under **Before you start**, beside the steps the console will take: a
+**Recovery passphrase** of at least 12 characters, again in **Confirm passphrase**, and a tick that
+the application is stopped: nothing may write to the database until the console is done.
 
 ![The existing data step](images/console-12-custom-existing-data.jpg)
 
-**5. Review.** **Encrypt and set it up** runs these steps, which the page follows:
+**5. Review.** The page checks the chosen tables first. Their triggers are dropped and created
+again, so it checks that MySQL lets the account create them: with binary logging on, only once
+`log_bin_trust_function_creators` is set (or with `SUPER`). A trigger that runs as another account
+also takes `SET_ANY_DEFINER` (below). Anything missing is shown with the statements a MySQL
+administrator can run, and **Encrypt and set it up** stays greyed out until **Check again** passes.
+A run that fails keeps the recovery passphrase, so **Back to the review** can start it again.
+**Encrypt and set it up** runs these steps, which the page follows:
 
 1. Check the database, and read each table: its `SHOW CREATE TABLE`, its triggers, its next
    auto-increment value and its rows.
@@ -551,26 +588,36 @@ application is stopped: nothing may write to the database until the console is d
    encrypts it; then put back each table's next auto-increment value and its triggers (after the
    rows, so the triggers do not fire on them).
 7. **Compare every row**, read through the proxy, with its copy, and the columns not encrypted
-   directly in MySQL; check that MySQL holds cipher text. Only then drop the copies.
+   directly in MySQL; check that MySQL holds cipher text.
+8. If the database has views, restart the proxy once more. The proxy learns the database's tables and
+   views when it starts, and it started while the tables were dropped, when MySQL could not give it
+   the columns of a view that reads them. Only then drop the copies.
 
 If any step after the restart fails, the previous configuration is put back, the proxy restarted
 with it, and each table put back from its copy, as it was. The backup is kept either way.
 
 ![Encrypting in place](images/console-13-custom-progress.jpg)
 
-Then point the application at the proxy (below) and start it again. Each trigger is created again
-as the account it ran as (its `DEFINER`). For a trigger that runs as another account than the
-console's, that takes `SET_ANY_DEFINER` (`SET_USER_ID` before MySQL 8.2); without it the check refuses,
-with the statement that grants it, rather than make the trigger run as the console's account. The
-same holds when decrypting. Before each table is dropped, its rows are counted again: if anything
+Then point the application at the proxy, as the last screen shows, and start it again. Each trigger
+is created again as the account it ran as (its `DEFINER`). For a trigger that runs as another account
+than the console's, that takes `SET_ANY_DEFINER` (`SET_USER_ID` before MySQL 8.2); without it the review
+refuses, with the statement that grants it, rather than make the trigger run as the console's account.
+The same holds when decrypting. Before each table is dropped, its rows are counted again: if anything
 wrote to it since it was copied, the change stops there and puts everything back.
+
+On the proxy's computer, give the application `127.0.0.1` as the proxy's host, not `localhost`.
+MySQL's client, and the drivers built on its library, take `localhost` to mean MySQL's own socket and
+ignore the port, so they reach MySQL itself, which stores what they write unencrypted. Nothing says so
+when the proxy user has its default name and password, which are MySQL's: `mysql -h localhost -P 3307`
+signs in to MySQL. In the `mysql` client, `status` names the connection: *127.0.0.1 via TCP/IP* is the
+proxy, *Localhost via UNIX socket* is MySQL.
 
 ### Your own application, on a new database
 
-**Add an application → Your own application, on a new database** sets the proxy up for an
-application of your own as a preset is set up: on a new MySQL database, which the application's
-installer (or its migrations) then fills through the proxy. The console has no preset for it, so you
-describe its tables. It takes five steps.
+**Add an application → Start fresh** sets the proxy up for an application of your own as a preset is
+set up: on a new MySQL database, which the application's installer (or its migrations) then fills
+through the proxy. The console has no preset for it, so you describe its tables. It takes five
+steps.
 
 **1. Database.** The host, port, database, MySQL user and password, and **Check the database**, as
 for a preset. MySQL's `sql_mode` also has to be strict (`STRICT_TRANS_TABLES`), as for your own
@@ -578,20 +625,21 @@ application on its database.
 
 **2. Tables.** Where the tables the installer creates are described, one of three ways:
 
-- **Read them from a database the application runs on**, such as a staging or development copy: the
-  database's name, on the same MySQL server as the same user, or on another server as another user.
-  The console only reads it, as the schema tool does (the account needs to read its tables, views,
-  triggers, routines and events), and changes nothing there. It has to be a database the proxy does
-  not encrypt: read straight from MySQL, an encrypted one shows its cipher columns, not the types the
-  installer declares.
-- **From the schema file** that `xq-dbschema` writes with `GetDatabaseObjects` or
+- **Read from an existing copy**: a database the application runs on, such as a staging or
+  development copy, by its name (**Database to read**), on the same MySQL server as the same user, or
+  on another server as another user. The console only reads it, as the schema tool does (the account
+  needs to read its tables, views, triggers, routines and events), and changes nothing there. It has
+  to be a database the proxy does not encrypt: read straight from MySQL, an encrypted one shows its
+  cipher columns, not the types the installer declares.
+- **Use an xq-dbschema file**: the schema file that `xq-dbschema` writes with `GetDatabaseObjects` or
   `ConvertDatabaseObjects`, the one the dashboard takes. The page reads it in the browser and sends
   the console its tables and columns, without the text of its views, triggers and routines, which
   keeps it within the console's 1 MB request limit; a file still larger is refused, and the tables are
   then read from the database instead.
-- **Typed in**: each table with columns to encrypt, the key it finds a row by (its primary key, or a
-  unique key of one column), and each column to encrypt, with the type and length the installer
-  declares it with (`VARCHAR`, `CHAR` or a `TEXT` type). Columns not typed in stay plain.
+- **Enter them manually**: each table with columns to encrypt, the key it finds a row by
+  (**Row key**: its primary key, or a unique key of one column), and each column to encrypt, with the
+  type and length the installer declares it with (`VARCHAR`, `CHAR` or a `TEXT` type). Columns not
+  typed in stay plain.
 
 Then the **Character set** and **Collation** the console creates the database with, which typed-in
 columns get too: `utf8mb4` and `utf8mb4_0900_ai_ci` unless reading the tables suggests others (a
@@ -605,12 +653,15 @@ Typed-in columns are chosen already. **Set it up** runs the steps a preset's set
 database and create it, write the configuration and check it, keep a copy of the configuration in
 use, put the new one in place, and restart the proxy.
 
-Then point the installer at the proxy, as the last screen shows. It has to declare each encrypted
+Then point the installer at the proxy, as the last screen shows: at `127.0.0.1`, not `localhost`, as
+[above](#your-own-application-on-its-existing-database). It has to declare each encrypted
 column with the type the tables were described with: the proxy works out each cipher column from that
 type, and refuses a `CREATE TABLE` that declares the column otherwise, naming it (*Encrypted column …
 would be created as …*). Take the application off and set it up again with the right type, or change
 the installer. A view, trigger or routine that reads an encrypted column reads cipher text, as on
-the application's own database: the page asks you to tick that you reviewed each.
+the application's own database: the page marks each column such an object reads. A view that only
+shows the column unchanged is decrypted by the proxy instead, and the page names it beside the
+column.
 
 ### Take over a configuration the management portal generated
 
@@ -618,12 +669,13 @@ A proxy set up from the management portal's download has a `conf` the console di
 `database-<name>.yaml`, `server.yaml`, `cert/`, `.env` with the users and passwords, and the portal's
 `configuration.json`. The console leaves such a configuration alone until it is taken over: the
 Applications page says so, and **Add an application** stays greyed out. On a console not yet connected
-to XQ, the Connect page offers **Take it over** too.
+to XQ, the Connect page offers **Take over configuration** too.
 
 ![Reviewing a take-over](images/console-15-take-over.jpg)
 
-Choose **Review**. The console reads the configuration and shows what taking it over would do,
-changing nothing yet:
+Choose **Review** on the banner. The console reads the configuration and shows what taking it over
+would do, changing nothing yet. **Current configuration** shows what it found, and **Needed from you**
+what you have to give and what changes:
 
 - **XQ**: the server, team, certificate and device the configuration signs in with. The console keeps
   them all. The keys the proxy has made belong to that device (XQ names it after the device name and
@@ -640,12 +692,13 @@ changing nothing yet:
 - **Problems**, if any: what stops it. The console takes over only what the portal generated, with the
   `configuration.json` saved beside it, and only when it would write every encryption rule the same,
   encryptor by encryptor and column by column. The key labels the portal gave a table (with a key per
-  row) or each column (with a key per value) are taken over, and the Key titles and labels page shows
+  row) or each column (with a key per value) are taken over, and the **Titles and labels** tab shows
   them. Templates, a row key of several columns, rules other than single-table and encrypt, a proxy
   user shared by several databases, and another certificate than the one the console already serves
   applications with are refused, naming why.
 
-Choose **Take it over**. The page follows the steps:
+Choose **Take over** and the database's name, such as **Take over petclinic**. **Check again**
+reads the configuration again. The page follows the steps:
 
 1. Sign in to XQ with the configuration's certificate.
 2. Read the encrypted rows through the proxy as it is (the first 1,000 of each table, in row key order),
@@ -667,7 +720,7 @@ like one. The portal's files are in the history (section 8).
 
 ### Load a mysqldump into a new database
 
-**Add an application → From a mysqldump** sets the proxy up for a database made from a dump, which
+**Add an application → Load from a dump** sets the proxy up for a database made from a dump, which
 the console loads through the proxy, so that no value it encrypts reaches MySQL plain. Use it to move
 an application's data behind the proxy from another server, or to start from a copy.
 
@@ -683,7 +736,8 @@ time the page opens. The page takes four steps.
 
 **1. Database and dump.** The MySQL host, port and account, the name of the new database, and the
 dump. **Read the dump** reads it through and checks MySQL: the database must not exist yet, and the
-account must be able to create it and hold every privilege on it, and `SHOW_ROUTINE`; with triggers,
+account must be able to create it and hold every privilege on it, and `SHOW_ROUTINE` on MySQL 8.0.20
+or later; with triggers,
 routines or events in the dump, it must be able to create them too. A missing privilege comes with
 the statement that grants it. Then it creates the database, runs the dump's definitions (no rows) in
 it, with its events turned off so that none runs, reads its tables back as for your own application,
@@ -718,7 +772,8 @@ backup is needed: the dump is the copy, and nothing is left in MySQL until you c
 
 If any step fails, the previous configuration is put back, the proxy restarted with it, and the new
 database dropped. The dump stays in `conf/console/dumps/`, with every value in it plain: remove it once
-the application runs on the new database.
+the application runs on the new database. Point the application at `127.0.0.1`, not `localhost`, as
+[above](#your-own-application-on-its-existing-database).
 
 ### Title and label the keys
 
@@ -728,10 +783,11 @@ in its dashboard, and in the events of the key's use (`store_key` when it is reg
 as `customer - id=2`, unless you write another title. With a key per value, the console's title also
 names the column, `customer - {column} - {row}`, as the proxy requires there.
 
-**Key titles and labels**, on an application of the Applications page, shows each of its encrypted
-tables with its title and labels, which you can change:
+**Titles and labels**, a tab of an application's page (and a button on its card on the Applications
+page), shows each of its encrypted tables with its title and labels, which you can change:
 
-- **Title**: the text, with any of these in it. The buttons under it insert them where the cursor is.
+- **Resource title**: the text, with any of these in it. The buttons under it insert them where the
+  cursor is.
 
   | Write | For |
   | --- | --- |
@@ -740,7 +796,7 @@ tables with its title and labels, which you can change:
   | `{database}` | The application's database name. |
   | `{row}` | The row: the value of the column chosen below. Once, and in every title. |
 
-- **{row} names the row by**: the table's primary key, or a unique key of one column, that is not
+- **{row} uses**: the table's primary key, or a unique key of one column, that is not
   encrypted. The proxy refuses a title that names any other column.
 - **Column and value** (`id=2`) or **Value alone** (`2`): how `{row}` reads.
 
@@ -750,18 +806,19 @@ does not give the column `{row}` names (`new row`), and for a key registered ahe
 with its id once the `INSERT` has run.
 
 A title is at most 150 characters, on one line, without `%`, double quotes or `$${`, which the proxy
-would read otherwise; the page says what keeps a title from being used as you write it. **Use the
-console's default** puts a table's title back.
+would read otherwise; the page says what keeps a title from being used as you write it. **Reset to
+default** puts a table's title back.
 
 **Labels** classify a key in XQ: the dashboard shows them on the key's communication and filters its
 list by them, and XQ's policies can act on them, such as an access policy with a condition on a label.
-With a key per row, a table's labels go on each row's key; with a key per value, each encrypted
-column has labels of its own, so that `email` can be labelled `pii` and `notes` left without. Type a
-label and press Enter, a space or a comma: a label is one word, since the proxy writes a key's labels
-separated by commas, and a key's labels come to at most 512 characters, joined by commas. Where the
-proxy also tags each row's key with who its statement acts for ([Record who acted](#record-who-acted)),
-the labels and the tags share those 512 characters: a key whose tags would take it past them keeps its
-labels and is made without the tags.
+With a key per row, a table's labels go on each row's key (**Labels of each row's key**); with a key
+per value, each encrypted column has labels of its own (**Labels of the keys of `<column>`'s values**),
+so that `email` can be labelled `pii` and `notes` left without. Type a label and press Enter, a space
+or a comma: a label is one word, since the proxy writes a key's labels separated by commas, and a
+key's labels come to at most 512 characters, joined by commas. Where the proxy also tags each row's
+key with who its statement acts for ([Record who acted](#record-who-acted)), the labels and the tags
+share those 512 characters: a key whose tags would take it past them keeps its labels and is made
+without the tags.
 
 **Save and restart the proxy** checks the configuration with the new titles and labels as the proxy
 does when it starts, keeps a copy of the one in use in the history, puts it in place and restarts the
@@ -774,23 +831,24 @@ hold what the table encrypts, such as a numeric id, rather than a user's login o
 
 Titles and labels apply where each row or value has a key of its own. With a key per column, or with
 encryption in the database, the proxy encrypts each table with one key, made when it first starts and
-titled with its name, `<database>-<table>`: Key titles and labels shows those names, and has nothing to
-change, since XQ takes a key's title and labels as it makes the key.
+titled with its name, `<database>-<table>`: **Titles and labels** shows those names, and has nothing
+to change, since XQ takes a key's title and labels as it makes the key.
 
 ### Record who acted
 
 The proxy reaches XQ as its own device, so XQ shows the proxy behind every key and every read. Where
 the application names the person it acts for, in a comment on each statement such as
 `/*xq_user='alice%40example.com',xq_client_ip='203.0.113.5'*/`, the proxy can record them in XQ.
-**User attribution**, on an application of the Applications page, chooses:
+**User attribution**, a tab of an application's page (and in the ••• menu on its card on the
+Applications page), chooses:
 
-- **The user**, **the address they reached the application from**, or both. Each key the proxy makes
+- **The user (xq_user)**, **The user's IP address (xq_client_ip)**, or both. Each key the proxy makes
   for a new row is tagged with them, such as `user:alice@example.com`, which the XQ dashboard shows on
   the key's communication.
-- **Record each as a keyed hash rather than as given**: XQ holds a pseudonym that it cannot turn back
-  into the user, and the same user always gets the same one.
-- **In XQ's event log**: each minute, a summary of the values read and written for each person, as
-  event `user_database_access`.
+- **Store them as keyed hashes**: XQ holds a pseudonym that it cannot turn back into the user, and the
+  same user always gets the same one.
+- **Send a summary to XQ's event log every minute**: a summary of the values read and written for each
+  person, as event `user_database_access`.
 
 **Save and restart the proxy** works as it does for key titles and labels. A statement without the comment
 records no one, and the proxy never reads the person from a session variable or carries them over from
@@ -800,14 +858,15 @@ and Go applications add it, and what XQ then shows.
 
 ### Take an application off
 
-**Take off the proxy** removes the application from the proxy's configuration, a preset or your own,
-in one of two ways:
+**Take off the proxy…**, in the ••• menu on the application's card on the Applications page, removes
+the application from the proxy's configuration, a preset or your own, in one of two ways, which the
+dialog **Take `<name>` off the proxy?** offers; **Take `<name>` off** starts it:
 
 ![Taking an application off](images/console-14-take-off.jpg)
 
 - **Decrypt its rows first** (the default) makes its tables plain again in MySQL, as they would be had
   they never been encrypted, so the application can go back to reading MySQL directly. It needs the
-  application stopped. The page follows the steps:
+  application stopped: tick that it is. The page follows the steps:
   1. Check the database, and read each encrypted table.
   2. Copy each table as it is, still encrypted, to `xqcipher_<table>`: the copy it can be put back
      from.
@@ -839,8 +898,15 @@ section would let `root` in with the password `root`.)
 
 ![The Overview page](images/console-01-overview.jpg)
 
-**Proxy** shows the proxy's state, its process, when it started, and how often the console has
-restarted it.
+Four tiles at the top sum up the console's health: **Proxy** (its state, how long it has been up and
+how often it was restarted), **XQ sign-in** (the certificate, and when it last signed in),
+**Post-quantum** (how XQ sealed the last sign-in), and **Configuration check** (whether the last health
+check passed, when it ran and when the next is due). Above them, a banner says what is wrong and
+offers what to do about it: a proxy that failed or is stopped, a sign-in XQ refused or does not
+answer, an application or a configuration the health check found a problem with.
+
+**Proxy** shows the proxy's state, its process, when it started, how often the console has restarted
+it, and how the proxy encrypts, which holds for every application.
 
 | State | Means |
 |---|---|
@@ -851,17 +917,29 @@ restarted it.
 | Stopped | The proxy is not running, and will not start until it is started here. |
 | Failed | The proxy exited soon after starting five times in a row, so the console stopped restarting it. |
 
-**Restart** and **Stop** ask first: applications connected through the proxy lose their connections.
-**Start** appears when the proxy is stopped or failed. After the proxy exits, **Last exit** links to
-the warnings and errors on the Logs page, which say why.
+**Restart** and **Stop…** ask first: applications connected through the proxy lose their connections.
+**Start the proxy** appears when the proxy is stopped or failed. After the proxy exits, **Last exit**
+gives its exit code and when; once it has failed, **View logs** on the banner opens the warnings and
+errors on the Logs page, which say why.
 
-**XQ** shows whether the console is signed in to XQ, and as which certificate. **Manage** opens the
-XQ connection page.
+**XQ** shows whether the console is signed in to XQ, its server, team and certificate, when the
+certificate expires, what protected the last sign-in, and whether the calls to XQ require post-quantum
+TLS (section 5, *Later*). **Manage** opens the XQ connection page.
 
-**Configuration check** runs every check the proxy runs when it starts, against the configuration in
-`conf`, without stopping the proxy: reading the configuration, the encrypt policy, the XQ keys a start
-would create (reported, not created), every database and its tables, and the REST server's and TLS
-settings. It connects to each database, so it takes a few seconds.
+**Configuration check** is the console's health check. It runs every 30 minutes once there is an
+application, after each change of the configuration, and when you choose **Check now**; it waits while
+a change is under way or the proxy is starting. It runs every check the proxy runs when it starts,
+against the configuration in `conf`, without stopping the proxy: reading the configuration, the
+encrypt policy, the XQ keys a start would create (not created), every database and its tables, and the
+REST server's and TLS settings. Then it signs in to each application's database as the application's
+MySQL account and, while the proxy runs, to the proxy as the application's proxy user. It lists each
+application as passed or failed, with why; each application's card on the Applications page shows
+the same, with **Check again** under a failure. It connects to each database, so it takes a few
+seconds. The log notes when a check finds problems, and when it passes again.
+
+The pill in the top bar sums it up on every page, beside the team the console signs in to: *Healthy*,
+the number of problems (those the last check found, a proxy stopped or failed, a sign-in XQ refused),
+or *Sign-in retrying*, such as *Healthy · Team 1042*. It opens the Overview.
 
 ---
 
@@ -871,7 +949,8 @@ settings. It connects to each database, so it takes a few seconds.
 
 Before every change to the proxy's configuration (setting an application up, taking one off, putting
 a copy back), the console keeps a copy of the configuration in use. **History** lists them, newest
-first: when each was made, the change it was made before, and the applications it held.
+first, under the **Current configuration** (*In use*): when each was made, the change it was made
+before, and the applications it held.
 
 - **Compare** shows what putting the copy back would change in the configuration in use, file by
   file: what comes back, what goes, and each changed line. Passwords and keys are hidden, and long
@@ -879,7 +958,8 @@ first: when each was made, the change it was made before, and the applications i
 
   ![Comparing a copy](images/console-10-history-compare.jpg)
 
-- **Put back** undoes the changes made since the copy, the same way any change runs: the copy is
+- **Put back…** (or **Put this copy back…** in the comparison) undoes the changes made since the copy,
+  once you confirm with **Restore configuration**, the same way any change runs: the copy is
   checked first with every check the proxy runs when it starts, and the proxy is left alone if it
   fails one (a database it names may be gone, for example). Otherwise the configuration in use is kept
   as a copy of its own, the copy is put in place, and the proxy restarts. If the proxy does not accept
@@ -899,14 +979,14 @@ bottom, as it is written.
 
 - **One entry per message.** Each shows its time, its level, where it came from (**Proxy**, **Check**
   or **Console**) and the logger that wrote it. A stack trace is folded under its message: the
-  exception and the cause it ends with stay visible, and **Show the stack trace** opens the rest, with
-  a button to copy the whole entry.
-- **Filters.** Search matches the messages and their stack traces. The level filter shows every
-  level, warnings and errors, or errors only; the source filter shows one source. The counts of
-  errors and warnings above the list switch the level filter too. The level and source are kept in
-  the page's address, so a link such as `/logs?level=error` opens on errors.
-- **Follow** keeps the newest entry in view. Scrolling up stops following; a button then counts the
-  entries written since and jumps back to the newest.
+  exception and the cause it ends with stay visible, and **Show stack trace** opens the rest, with
+  **Copy entry** to copy the whole entry.
+- **Filters.** Search matches the messages and their stack traces. The level buttons show **All
+  levels** or **Warnings and errors**; the source filter shows one source. The counts of errors and
+  warnings above the list switch the level filter too, the count of errors to errors only. The level
+  and source are kept in the page's address, so a link such as `/logs?level=error` opens on errors.
+- **Follow** keeps the newest entry in view, and reads **Following** while it does. Scrolling up
+  stops following; a button then counts the entries written since and jumps back to the newest.
 - **Clear** hides what was written so far, to watch what happens next. It changes only this view:
   the console keeps the lines, and **Show them again** brings them back.
 - **Download** saves the entries that match the filters, stack traces included, as a text file.
@@ -921,13 +1001,14 @@ include the proxy starting, exiting and being restarted, and the console's sign-
 
 ![The Browser access page](images/console-07-browser-access.jpg)
 
-**Settings → Browser access** lists the browsers let in: what they are, how they were let in, when
-they were last used, and until when they are remembered.
+**Settings → Browser access** lists the browsers let in, under **Browsers with access**: what they
+are, how they were let in, when they were last used, and until when they are remembered. The one you
+are using is marked *This browser*.
 
-- **Make an access code** lets one more browser in, once, within 15 minutes. Give it to the person
+- **Create access code** lets one more browser in, once, within 15 minutes. Give it to the person
   who needs in.
-- **Revoke** forgets a browser at once.
-- **Sign this browser out** forgets this one.
+- **Revoke…** forgets a browser at once, once you confirm with **Revoke access**.
+- **Sign out this browser** forgets this one.
 
 The console's sign-in to XQ is separate, and does not change when browsers come and go. When the last
 browser is revoked, or its 30 days run out, the console prints a new claim code in its log.
@@ -1001,7 +1082,7 @@ Run these from the release directory, as the user the console runs as.
 | `bin/check-configuration.sh [conf directory]` | Runs the proxy's startup checks against a configuration, without starting it, and prints a JSON report. Exits 0 when it passed, 1 when a check failed, 2 when it could not check. |
 | `bin\start.bat`, `bin\stop.bat`, `bin\console.bat …` | The same on Windows (section 3, *On Windows*). |
 | `bin/console.sh read-backup FILE` | Writes a backup the console made before encrypting a database's rows out as JSON lines: what it holds, then one line a row. It asks for the recovery passphrase, or reads it from `CONSOLE_BACKUP_PASSPHRASE`. |
-| `bin/console.sh enrol --team ID [--dir FOLDER]` | Makes the keys of an ML-DSA-87 certificate, `client.key` and `kem.key` (readable by their owner only), and its enrolment request, `enrol.json`, in `conf/cert` or the folder named, as `xq-gateway enrol` does. Refuses a folder that holds either key, and `conf/cert` once the console has a certificate. Create the certificate from `enrol.json` on the portal's Certificates page (section 5, *With an ML-DSA-87 certificate*). |
+| `bin/console.sh enrol --team ID [--dir FOLDER]` | Makes the keys of an ML-DSA-87 certificate, `client.key` and `kem.key` (readable by their owner only), and its enrolment request, `enrol.json`, in `conf/cert` or the folder named, as `xq-gateway enrol` does. Refuses a folder that holds either key, and `conf/cert` once the console has a certificate. Create the certificate from `enrol.json` on the portal's Trusted Certificates page (section 5, *With an ML-DSA-87 certificate*). |
 | `bin/console.sh install-certificate ZIP [--id ID] [--algorithm ML-KEM-768\|RSA] [--dir FOLDER]` | Checks the zip the portal downloaded, as the console does, and writes `client.crt`, `transport.key`, `cert.id` and `cert.algorithm` into `conf/cert` or the folder named, beside the keys `enrol` made, or with the zip's own keys for RSA and ML-KEM-768. The console offers it on its certificate form's **Installed** tab while it has no certificate of its own; a proxy run without the console signs in with it at its next start. Refuses a folder that holds a certificate, and `conf/cert` once the console has one. |
 
 ---
@@ -1090,9 +1171,9 @@ copy the files from a `conf/console/history/<time>/` directory back into `conf`,
 | "The console cannot take it over as it is: …" | The review names each reason. A configuration without the portal's `configuration.json`, or with rules the console would write differently, stays as it is; set its applications up again from the console, or keep running it without the console's Applications page. |
 | "The certificate is ML-DSA-65, which signs in only with the ML-KEM-768 key …" | The zip has no `kem.key`: it came from a portal that predates it. XQ hands the key out only when the certificate is created, so create an ML-KEM-768 or ML-DSA-87 certificate instead (section 5). |
 | "The certificate is ML-DSA-87, whose private keys are made on the proxy's host …" | The zip is an ML-DSA-87 certificate's download, and the console holds no enrolment request. Make one on the certificate form and issue a certificate from its `enrol.json` (section 5, *With an ML-DSA-87 certificate*). |
-| "The certificate was not issued from the console's enrolment request: …" | The certificate was issued from another `enrol.json`, such as one made before **Discard the keys** or on another host. Issue a certificate from the request the form shows. |
+| "The certificate was not issued from the console's enrolment request: …" | The certificate was issued from another `enrol.json`, such as one made before **Discard keys** or on another host. Issue a certificate from the request the form shows. |
 | "The console signs this proxy in with its own certificate (…), and keeps it in the cert folder. …" from `console.sh enrol` or `install-certificate` | The console has a certificate already, and would overwrite one put in `conf/cert`. Replace it on **Settings → XQ connection**, or name another folder with `--dir`. |
-| "The proxy's conf/cert holds a certificate the console cannot use: …" on the certificate form | `conf/cert` holds a certificate that is incomplete, expired, or not the one its keys were made for, such as one `install-certificate` did not finish. The reason says which. |
+| "The proxy's conf/cert holds a certificate the console can't use: …" on the certificate form | `conf/cert` holds a certificate that is incomplete, expired, or not the one its keys were made for, such as one `install-certificate` did not finish. The reason says which. |
 | "… An XQ that does not issue ML-DSA-87 certificates yet refuses this; choose ML-KEM-768 instead." | The XQ server predates ML-DSA-87 certificates. Sign in by email code again and choose ML-KEM-768. |
 | "The certificate is ML-DSA-87, which signs in only with its ML-KEM-1024 key, and there is no `kem.key` …" when the proxy starts | `conf/cert` holds an ML-DSA-87 certificate without the `kem.key` made beside its key. Install the certificate beside the keys `console.sh enrol` made, or set it up from the console again. |
 | "Failed to authorize XQ access token. Reason: … reads the certificate's ML-KEM-768 private key from `kem.key` beside `client.key`; that file is missing." in the proxy's log | `conf/cert` holds an ML-DSA-65 certificate without its `kem.key`. XQ signs one in only with ML-KEM-768, as it has no RSA key to fall back to. Put the `kem.key` from the zip the portal downloaded beside `client.key`, or replace the certificate on the XQ connection page; if the zip has none, create an ML-KEM-768 or ML-DSA-87 certificate (section 5). The console never writes `conf/cert` without the key: it refuses such a zip. |
@@ -1100,8 +1181,8 @@ copy the files from a `conf/console/history/<time>/` directory back into `conf`,
 | "XQ sealed the sign-in with RSA, and certificate … has an ML-KEM-768 key (`kem.key`) and was set up before its kind was recorded, so the proxy holds it to ML-KEM-768 and refuses it. …" | The certificate was set up before the console asked for the kind, and has a `kem.key`, so it is held to ML-KEM-768. If it was created as RSA, replace it on **Settings → XQ connection** with its zip, choosing RSA; that switches the proxy too. A proxy run without the console signs in once `RSA` is written in `conf/cert/cert.algorithm`. If it was created as ML-KEM-768, XQ has no ML-KEM-768 key for it: create a new certificate. |
 | "The certificate is set up as ML-KEM-768, which signs in only with the ML-KEM-768 key …, and there is no `kem.key`." | The zip has no `kem.key`. Upload the zip the portal downloaded when the certificate was created, or choose RSA if it was created as RSA. |
 | "A change of the proxy's configuration is under way. Replace the certificate once it is finished, …" | An application is being set up, changed or taken off. Wait for it on the Applications page, then replace the certificate. |
-| "The console signs in with certificate … now, and another change of the proxy's configuration began meanwhile, …" | The console took the new certificate, but an application change started before the proxy could be switched. Once it is finished, choose **Switch the proxy to certificate …** on **Settings → XQ connection**. |
-| "The proxy still signs in with certificate …, not the console's certificate …" on the XQ connection page | The proxy was not switched when the certificate was replaced. **Switch the proxy to certificate …** restarts it with the console's. If the switch fails, its steps say why; the proxy keeps the certificate it had. |
+| "The console signs in with certificate … now, and another change of the proxy's configuration began meanwhile, …" | The console took the new certificate, but an application change started before the proxy could be switched. Once it is finished, choose **Switch proxy to certificate …** on **Settings → XQ connection**. |
+| "The proxy still uses certificate …, not …" on the XQ connection page | The proxy was not switched when the certificate was replaced. **Switch proxy to certificate …** restarts it with the console's. If the switch fails, its steps say why; the proxy keeps the certificate it had. |
 | "The dump holds … statements the console does not load: line …" | The dump has statements other than the database's tables, rows, views, triggers, routines and events, such as grants. Make it again with `mysqldump` of one database, or take those lines out. |
 | "The dump was written in character set …" | The dump was made with `--default-character-set` other than `utf8mb4`. Make it again without it. |
 | "Database … exists. A dump is loaded into a new database, …" | Choose a name not in use; the console creates the database, and drops it again if the load fails. |
@@ -1112,12 +1193,14 @@ copy the files from a `conf/console/history/<time>/` directory back into `conf`,
 | Adding a second application fails the check with `DATABASE_PERMITTED` | The release's `lib` lacks `shardingsphere-authority-database`, which keeps each proxy user to its own database. Releases built from this branch include it; nothing changed. |
 | The database check lists missing privileges | Have a MySQL administrator run the statements it gives, then check again. |
 | "Give the MySQL server's host as a name or an IP address, without a port, path or options." | The host field holds more than a host, such as `db:3307` or `db/shop`. Give the port in its own field; options cannot be added. |
+| "The triggers of these tables are dropped and created again (…). While binary logging is on, MySQL lets … create triggers only once log_bin_trust_function_creators is set." | A table to encrypt or decrypt has triggers, and the account lacks `SUPER`. Have an administrator run the statement given (`SET PERSIST log_bin_trust_function_creators = 1;`), then check again. |
 | "Triggers that run as another account are created again as that account, which takes SET_ANY_DEFINER; …" | A table to encrypt or decrypt has a trigger defined by another MySQL account. Have an administrator run the statement given, or create the trigger again as the console's account yourself, then check again. |
 | "Table … has … rows now, not the … copied; something still writes to it, so it was not dropped." | The application was still running. Stop it, and everything it reaches the database through, then try again; the tables were put back. |
-| The proxy is **Restarting**, then **Failed** | The proxy cannot start, most often because a database it uses cannot be reached. Open the Logs page on errors (the **Last exit** link), fix the cause, then **Start** it on the Overview page. |
+| The proxy is **Restarting**, then **Failed** | The proxy cannot start, most often because a database it uses cannot be reached. Open the Logs page on errors (**View logs** on the Overview page), fix the cause, then **Start the proxy** on the Overview page. |
 | A change stopped at the check | The new configuration failed a startup check, and nothing in `conf` changed. The step says which check and why. |
 | "A copy of `<table>`, `xqplain_<table>` (or `xqcipher_<table>`), is left from an earlier change" | Encrypting or decrypting was interrupted (the console stopped, say) and left the copy. Check it against the table, put it back by hand or drop it, then try again. Nothing was changed. |
-| Decrypting ended "Put back" | A step after the restart failed, often the restart itself, when another application's database cannot be reached. The configuration and the encrypted tables are as they were. |
+| Decrypting ended *Not applied*: "… didn't work, so the console put the previous configuration back" | A step after the restart failed, often the restart itself, when another application's database cannot be reached. The configuration and the encrypted tables are as they were. |
+| Reading a view through the proxy fails with "Table '…' doesn't exist", though MySQL has the view | The proxy learns the database's tables and views when it starts, so it does not know a view created straight in MySQL since then, or one whose tables were missing when it started. **Restart** the proxy on the Overview page. Encrypting in place restarts it at the end when the database has views; a change made by an earlier release did not. |
 | Encrypting in place ended "Put back" | A step failed after the restart (the step says which); the configuration and the tables are as they were. A column `INVISIBLE` or with an attribute the proxy refuses is the usual cause. |
 | A read fails with "its key was not found" | XQ answered that the value's key does not exist: it expired, or this proxy's XQ team does not hold it. Keys the console's configurations register last a hundred years; keys registered by an older configuration keep the lifetime they were given. |
 

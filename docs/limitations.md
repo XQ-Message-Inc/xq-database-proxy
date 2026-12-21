@@ -407,6 +407,39 @@ names the column and belongs to its table:
 - The column has stored procedures that read the column.
 - The column has events that read the column.
 
+A view that only selects an encrypted column unchanged, perhaps under another name, is decrypted
+instead (December 2026). The column lists each such view column under `viewColumns` in the encrypt
+configuration, as `view.column`, such as `v_shipping_labels.shipping_city`. The proxy then decrypts
+it with the column's own encryptor and key whenever a statement reads the view through the proxy,
+and the view needs no entry in `reviewedReaders`. Statements can then filter, sort, group and join
+on the view column as on the table's. The console finds these columns itself and writes them. Only
+a single `SELECT` from tables is followed: a view with `UNION`, `WITH`, a derived table, `DISTINCT`
+or a sort by position is still a reader that needs a review. So is a view that does anything else
+with the column, such as filtering on it, joining on it or computing from it. Neither are views
+that read another view. Triggers, routines, events, check constraints, generated columns and
+functional indexes run inside MySQL with nothing passing through the proxy, so they are always
+readers. Each start checks every listed view column against its view's definition. It refuses to
+start when the view column computes from the column, or selects something else, and when the name
+is a table rather than a view. It refuses a view that still reads the column some other way, unless
+`reviewedReaders` lists it. A listed view that is not in the database yet, as while a dump is
+loaded through the proxy, is decrypted once it is created and checked at the next start. A view
+changed while the proxy runs is checked only then too.
+
+- **Writing through a view the proxy decrypts** is refused. The proxy encrypts a value with keys
+  titled after the row's key in its table, and finds the rows an `UPDATE` or `DELETE` touches by
+  that key, and a view carries neither. Write to the table the view selects from instead — **Refused
+  (shape)**, run against MySQL 8.4.2 with `orders.shipping_city` listing
+  `v_shipping_labels.shipping_city`:
+
+  ```
+  UPDATE v_shipping_labels SET shipping_city = 'Paris' WHERE order_id = 2
+  Unsupported SQL operation: UPDATE through view v_shipping_labels, whose columns the proxy decrypts:
+  it cannot write through a view as it writes to a table, so write to the table the view selects from.
+  ```
+
+  `INSERT`, `REPLACE` and `DELETE` are refused the same way, and so is an `UPDATE` that joins the
+  view.
+
 ## 3. DDL
 
 - **Temporary tables** are run by MySQL, on the connections of the session that created them. MySQL
@@ -1267,7 +1300,7 @@ Every case where the proxy answers and the answer is not MySQL's.
 | 1 | ~~**Collation is ignored at run time**~~ — fixed in November 2026: text is compared, sorted and grouped by the encrypted columns' `plainCollation` (the database proxy's fixed issues, §2.36). What still differs is #11 | EIP | — |
 | 2 | ~~**A window function reads the cipher text**~~ — not reproduced in November 2026 at `ROW` or `VALUE` grain; the cases that showed it read a column filled by #8 (§8.6) | EIP | — |
 | 3 | ~~**Eligibility rules enforced only when the configuration is generated**~~ — fixed in November 2026: startup refuses an encrypted column with a default, a foreign key, a prefix or fulltext index, or a generation (the database proxy's fixed issues, §2.39) | both | — |
-| 4 | ~~**Permitted but unsafe database objects**~~ — refused since November 2026: the proxy does not start while a view, trigger, generated column, check constraint, functional index, stored procedure or event reads an encrypted column, unless a person has reviewed it and listed it under the column's `reviewedReaders` (§2.1; the database proxy's fixed issues, §2.51). An object the proxy's database user cannot see is not found | both | — |
+| 4 | ~~**Permitted but unsafe database objects**~~ — refused since November 2026: the proxy does not start while a view, trigger, generated column, check constraint, functional index, stored procedure or event reads an encrypted column, unless a person has reviewed it and listed it under the column's `reviewedReaders` (§2.1; the database proxy's fixed issues, §2.51). Since December 2026 a view that only selects the column unchanged is decrypted instead, once the column lists it under `viewColumns` (§2.1; fixed issues, §2.141). An object the proxy's database user cannot see is not found | both | — |
 | 5 | ~~**An uncorrelated aggregate subquery is evaluated twice**~~ — fixed in November 2026 (the database proxy's fixed issues, §2.35) | EIP | — |
 | 6 | ~~**A session without strict mode stores cipher text truncated**~~ — fixed in November 2026: a value whose cipher text does not fit its cipher column is refused with `Data too long for column`, in any `sql_mode` (the database proxy's fixed issues, §2.32). A value that fits is #10 | EIP (EID not checked) | — |
 | 7 | ~~**A value that cannot be decrypted is returned as its cipher text**~~ — fixed in November 2026: the statement fails, unless XQ refused the key as revoked, forbidden or blocked by a policy and the encryptor's `error-response` sets a marker for that (the database proxy's fixed issues, §2.31). A key XQ does not find, as an expired one is, was answered as `(not-found)` under `translate` until December 2026, and fails the statement since (§2.99) | EIP | — |

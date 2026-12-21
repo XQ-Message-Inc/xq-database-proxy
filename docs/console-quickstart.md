@@ -21,7 +21,7 @@ You need, on one Mac or Linux machine:
 | Docker | `docker --version` | Only to run MySQL in a container (step 6). |
 | A MySQL 8 server | | Or the container from step 6. |
 | XQ: the server's address, a **General** API key and your team's ID | | From the management portal. |
-| A way to sign in to XQ | | A certificate zip from the portal's **Certificates** page (ML-KEM-768 or RSA, or ML-DSA-87 issued from the console's enrolment request), or the email address of a team member who may create certificates. |
+| A way to sign in to XQ | | A certificate zip from the portal's **Trusted Certificates** page (ML-KEM-768 or RSA, or ML-DSA-87 issued from the console's enrolment request), or the email address of a team member who may create certificates. |
 
 The proxy listens on port **3307** and the console on **33080**. Check that nothing else holds them:
 
@@ -136,7 +136,7 @@ mysql -h 127.0.0.1 -P 3307 -u root -proot -e "SELECT 1"
 Open **http://127.0.0.1:33080**. The console serves plain HTTP on the proxy host, so the browser opens
 it without a certificate warning (console guide, section 3).
 
-1. Enter the `Claim code:` from step 3, and choose **Let this browser in**.
+1. Enter the `Claim code:` from step 3, and choose **Claim console**.
 
 **You should see** the page **Connect the proxy to your XQ team**. The browser is remembered for 30
 days. Lost the code? `bin/console.sh access-code` makes another, valid for 15 minutes.
@@ -150,19 +150,23 @@ days. Lost the code? `bin/console.sh access-code` makes another, valid for 15 mi
 1. **XQ server**: your XQ installation's address, such as `xq.example.com` (`https://` is added).
 2. **API key**: a General API key of your team.
 3. **Team ID**: your team's number.
-4. **Choose the certificate zip**: the zip from the portal's Certificates page, as downloaded (its name
-   carries the certificate's ID). For ML-DSA-87, first choose **Make an enrolment request** on the
-   form and create the certificate from the `enrol.json` it downloads (console guide, section 5).
+4. **Certificate zip**: the zip from the portal's Trusted Certificates page, as downloaded (its name
+   carries the certificate's ID). For ML-DSA-87, first choose **ML-DSA-87 (CNSA 2.0)** under
+   **Certificate type**, then **Create enrolment request**, and create the certificate from the
+   `enrol.json` it downloads (console guide, section 5).
 5. **Sign in with this certificate**.
 
 **With an email code**: choose **Email code**, give the XQ server, the API key and your email address,
-enter the code XQ emails you, and pick the team. The console creates a certificate in it.
+and choose **Email me a code**; enter the code XQ emails you, pick the team, and choose **Create
+certificate and sign in**. The console creates a certificate in it, an ML-DSA-87 one unless you choose
+another **Certificate type**: an XQ server from before December 2026 needs ML-KEM-768.
 
 If XQ's TLS certificate comes from an authority of your own, the sign-in says it is not trusted: give
-the authority's PEM certificate in the form's **Certificate authority** field.
+the authority's PEM certificate under the form's **Advanced: private certificate authority
+(self-hosted XQ only)**.
 
-**You should see** the **Overview**: the proxy *Running*, and XQ *Signed in*, with your team and the
-certificate's number.
+**You should see** the **Overview**: the proxy *Running*, and the XQ sign-in *Signed in*, with the
+certificate's number and your team; the top bar says *Healthy* beside your team.
 
 ---
 
@@ -204,22 +208,22 @@ in step 7 prints these statements for you.)
 
 ## 7. Set up your first application
 
-On the console: **Applications** → **Add an application** → **Your own application, on a new
-database**. The application's installer will create its tables through the proxy; here you describe
-them.
+On the console: **Applications** → **Add an application** → **Start fresh**. The application's
+installer will create its tables through the proxy; here you describe them.
 
 1. **Database.** MySQL host `127.0.0.1`, port `3316`, database `shop`, MySQL user `shop_app` and its
-   password. **Check the database**. **You should see** *There is no database shop yet*, *The database is
-   ready for the application* and **Create shop** ticked. **Next**.
-2. **Tables.** Choose **Type the tables and the columns to encrypt**, and fill in:
-   - **Table** `customer`, **Found by** `id`;
-   - **Column** `email`, **Type** `VARCHAR`, **Length** `255`;
-   - **+ Column**: `full_name`, `VARCHAR`, `100`.
+   password. **Check the database**. **You should see** *The database is ready for the application*,
+   *Database shop doesn't exist yet.* and **Create shop, with the character set and collation of the
+   next step** ticked. **Next**.
+2. **Tables.** Choose **Enter them manually**, and fill in:
+   - **Table** `customer`, **Row key** `id`;
+   - **Column to encrypt** `email`, **Type** `VARCHAR`, **Length** `255`;
+   - **Add a column**: `full_name`, `VARCHAR`, `100`.
 
    Keep the character set `utf8mb4` and collation `utf8mb4_0900_ai_ci`. **Read the tables**. **You should
-   see** *1 table with 2 columns.* **Next**.
-3. **Columns.** Both columns are ticked. Keep **Encryption** at *In the proxy, a key per row*. **Next**.
-4. **Proxy user.** Keep *With the same user and password as MySQL*. **Next**.
+   see** *Found 1 table with 2 columns*. **Next**.
+3. **Columns.** Both columns are ticked. Keep **Encryption** at *In the proxy, one key per row*. **Next**.
+4. **Proxy user.** Keep *Same user and password as MySQL*. **Next**.
 5. **Review.** **Set it up**.
 
 **You should see** each step done: check the database, create it, write the configuration, check it,
@@ -276,9 +280,11 @@ mysql -h 127.0.0.1 -P 3316 -u shop_app -p shop -e "SELECT id, LEFT(email, 40) AS
 
 ## 9. Look around the console
 
-- **Overview**: the proxy, XQ, and **Check now**, which runs every check the proxy runs at start
-  against the configuration in use.
-- **Applications**: `shop`, with **Connect to** (what the application uses) and what it encrypts.
+- **Overview**: the proxy, the XQ sign-in, and the health check, which runs every 30 minutes and
+  after each change, or at once with **Check now**: every check the proxy runs at start against the
+  configuration in use, and a sign-in to `shop`'s database and, as its user, to the proxy.
+- **Applications**: `shop`, with its health, **Connect to** (what the application uses) and what it
+  encrypts; **Open** shows its own page, with tabs for its titles and labels and its user attribution.
 - **History**: a copy of the configuration before each change. You will find two: *Before locking
   the proxy, which serves no application* and *Before setting up shop*.
 - **Logs**: what the console and the proxy wrote.
@@ -289,9 +295,10 @@ mysql -h 127.0.0.1 -P 3316 -u shop_app -p shop -e "SELECT id, LEFT(email, 40) AS
 
 When you are done:
 
-1. **Applications** → `shop` → **Take off the proxy**, with **Decrypt its rows first**, ticking that the
-   application is stopped. The console decrypts every row back into MySQL, and the proxy lets nobody in
-   again. Check with the direct `mysql` command of step 8: `email` and `full_name` are plain.
+1. **Applications** → the ••• menu on `shop`'s card → **Take off the proxy…**, with **Decrypt its rows
+   first**, ticking that the application is stopped, then **Take shop off**. The console decrypts every
+   row back into MySQL, and the proxy lets nobody in again. Check with the direct `mysql` command of
+   step 8: `email` and `full_name` are plain.
 2. Stop the console and the proxy:
 
    ```bash

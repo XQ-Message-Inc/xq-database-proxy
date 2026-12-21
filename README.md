@@ -7,19 +7,19 @@ columns, and the proxy takes the keys to read them from XQ.
 This repository holds the releases and the instructions to run them. The source code is not
 published here.
 
-## Release 0.1.0-alpha.2
+## Release 0.1.0-alpha.3
 
-Download from the [release page](https://github.com/XQ-Message-Inc/xq-database-proxy/releases/tag/v0.1.0-alpha.2):
+Download from the [release page](https://github.com/XQ-Message-Inc/xq-database-proxy/releases/tag/v0.1.0-alpha.3):
 
 | File | What it is |
 |---|---|
-| [`xq-database-proxy-0.1.0-alpha.2.tar.gz`](https://github.com/XQ-Message-Inc/xq-database-proxy/releases/download/v0.1.0-alpha.2/xq-database-proxy-0.1.0-alpha.2.tar.gz) | The proxy and its console, for macOS, Linux and Windows. Needs Java 21. Unpacks into `xq-database-proxy/`. |
-| [`xq-database-proxy-0.1.0-alpha.2-docker-amd64.tar.gz`](https://github.com/XQ-Message-Inc/xq-database-proxy/releases/download/v0.1.0-alpha.2/xq-database-proxy-0.1.0-alpha.2-docker-amd64.tar.gz) | The proxy's Docker image for linux/amd64, for `docker load`; tagged `xq-database-proxy:0.1.0-alpha.2-amd64`. |
-| [`xq-database-proxy-0.1.0-alpha.2-docker-arm64.tar.gz`](https://github.com/XQ-Message-Inc/xq-database-proxy/releases/download/v0.1.0-alpha.2/xq-database-proxy-0.1.0-alpha.2-docker-arm64.tar.gz) | The proxy's Docker image for linux/arm64, for `docker load`; tagged `xq-database-proxy:0.1.0-alpha.2-arm64`. |
-| [`xq-dbschema-0.1.0-alpha.2-linux-amd64`](https://github.com/XQ-Message-Inc/xq-database-proxy/releases/download/v0.1.0-alpha.2/xq-dbschema-0.1.0-alpha.2-linux-amd64) | `xq-dbschema`, the schema tool the XQ portal's configuration uses, for Linux on amd64. |
-| [`xq-dbschema-0.1.0-alpha.2-linux-arm64`](https://github.com/XQ-Message-Inc/xq-database-proxy/releases/download/v0.1.0-alpha.2/xq-dbschema-0.1.0-alpha.2-linux-arm64) | `xq-dbschema`, the schema tool the XQ portal's configuration uses, for Linux on arm64. |
-| [`xq-dbschema-0.1.0-alpha.2-macos-arm64`](https://github.com/XQ-Message-Inc/xq-database-proxy/releases/download/v0.1.0-alpha.2/xq-dbschema-0.1.0-alpha.2-macos-arm64) | `xq-dbschema`, the schema tool the XQ portal's configuration uses, for macOS on arm64. |
-| [`SHA256SUMS`](https://github.com/XQ-Message-Inc/xq-database-proxy/releases/download/v0.1.0-alpha.2/SHA256SUMS) | The SHA-256 checksum of each file above. |
+| [`xq-database-proxy-0.1.0-alpha.3.tar.gz`](https://github.com/XQ-Message-Inc/xq-database-proxy/releases/download/v0.1.0-alpha.3/xq-database-proxy-0.1.0-alpha.3.tar.gz) | The proxy and its console, for macOS, Linux and Windows. Needs Java 21. Unpacks into `xq-database-proxy/`. |
+| [`xq-database-proxy-0.1.0-alpha.3-docker-amd64.tar.gz`](https://github.com/XQ-Message-Inc/xq-database-proxy/releases/download/v0.1.0-alpha.3/xq-database-proxy-0.1.0-alpha.3-docker-amd64.tar.gz) | The proxy's Docker image for linux/amd64, for `docker load`; tagged `xq-database-proxy:0.1.0-alpha.3-amd64`. |
+| [`xq-database-proxy-0.1.0-alpha.3-docker-arm64.tar.gz`](https://github.com/XQ-Message-Inc/xq-database-proxy/releases/download/v0.1.0-alpha.3/xq-database-proxy-0.1.0-alpha.3-docker-arm64.tar.gz) | The proxy's Docker image for linux/arm64, for `docker load`; tagged `xq-database-proxy:0.1.0-alpha.3-arm64`. |
+| [`xq-dbschema-0.1.0-alpha.3-linux-amd64`](https://github.com/XQ-Message-Inc/xq-database-proxy/releases/download/v0.1.0-alpha.3/xq-dbschema-0.1.0-alpha.3-linux-amd64) | `xq-dbschema`, the schema tool the XQ portal's configuration uses, for Linux on amd64. |
+| [`xq-dbschema-0.1.0-alpha.3-linux-arm64`](https://github.com/XQ-Message-Inc/xq-database-proxy/releases/download/v0.1.0-alpha.3/xq-dbschema-0.1.0-alpha.3-linux-arm64) | `xq-dbschema`, the schema tool the XQ portal's configuration uses, for Linux on arm64. |
+| [`xq-dbschema-0.1.0-alpha.3-macos-arm64`](https://github.com/XQ-Message-Inc/xq-database-proxy/releases/download/v0.1.0-alpha.3/xq-dbschema-0.1.0-alpha.3-macos-arm64) | `xq-dbschema`, the schema tool the XQ portal's configuration uses, for macOS on arm64. |
+| [`SHA256SUMS`](https://github.com/XQ-Message-Inc/xq-database-proxy/releases/download/v0.1.0-alpha.3/SHA256SUMS) | The SHA-256 checksum of each file above. |
 
 Check what you downloaded against `SHA256SUMS`, in the folder that holds the files:
 
@@ -41,7 +41,7 @@ from the downloaded archive to a first application whose columns the proxy encry
 
 ```bash
 mkdir -p ~/xq-proxy-trial
-tar -xzf xq-database-proxy-0.1.0-alpha.2.tar.gz -C ~/xq-proxy-trial
+tar -xzf xq-database-proxy-0.1.0-alpha.3.tar.gz -C ~/xq-proxy-trial
 cd ~/xq-proxy-trial/xq-database-proxy
 PROXY_CONSOLE=true bin/start.sh --with-claim-code
 ```
